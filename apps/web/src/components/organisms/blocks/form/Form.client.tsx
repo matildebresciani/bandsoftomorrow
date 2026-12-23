@@ -33,7 +33,7 @@ const FormClient = ({ form, layout }: Props) => {
         const parsedData = dynamicSchema.safeParse(data);
         if (!parsedData.success) {
             // Find first file error and show its message
-            const fileError = parsedData.error.errors.find(
+            const fileError = parsedData.error.issues.find(
                 (e) =>
                     (e.path?.length && typeof e.message === 'string' && e.message.includes('Filtypen')) ||
                     e.message?.includes('størrelse') ||

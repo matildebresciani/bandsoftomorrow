@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { environmentCache } from '@/lib/data/environment-cache';
 import type { Config } from 'src/payload-types';
 import { initPayload } from '../config';
 
@@ -21,9 +21,9 @@ async function getDocument(collection: Collection, slug: string, depth = 0) {
 }
 
 /**
- * Returns a unstable_cache function mapped with the cache tag for the slug
+ * Cache the result within this deployment and preserve the existing invalidation tag.
  */
 export const getCachedDocument = (collection: Collection, slug: string) =>
-    unstable_cache(async () => getDocument(collection, slug), [collection, slug], {
+    environmentCache(async () => getDocument(collection, slug), [collection, slug], {
         tags: [`${collection}_${slug}`],
     });

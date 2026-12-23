@@ -1,5 +1,5 @@
 import { revalidateTag } from 'next/cache';
 
 export const revalidateNavigation = () => {
-    revalidateTag('navigation');
+    revalidateTag('navigation', { expire: 0 });
 };

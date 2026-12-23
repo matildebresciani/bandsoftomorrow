@@ -67,22 +67,13 @@ export function getFileFieldSchema(input: FormInput): ZodTypeAny {
         return null;
     };
 
-    const SafeFileList =
-        typeof FileList !== 'undefined'
-            ? z.instanceof(FileList).refine(
-                  (files) => !getFileError(files, !!input.isRequired),
-                  (files) => ({
-                      message: getFileError(files, !!input.isRequired) || errorMsg,
-                  }),
-              )
-            : z.array(z.instanceof(File)).refine(
-                  (files) => !getFileError(files, !!input.isRequired),
-                  (files) => ({
-                      message: getFileError(files, !!input.isRequired) || errorMsg,
-                  }),
-              );
+    const files = typeof FileList !== 'undefined' ? z.instanceof(FileList) : z.array(z.instanceof(File));
+    const validatedFiles = files.superRefine((value, ctx) => {
+        const message = getFileError(value, !!input.isRequired);
+        if (message) ctx.addIssue({ code: 'custom', message });
+    });
 
-    return input.isRequired ? SafeFileList : SafeFileList.optional();
+    return input.isRequired ? validatedFiles : validatedFiles.optional();
 }
 
 export const getFieldSchemaBase = ((input: FormInput) => {

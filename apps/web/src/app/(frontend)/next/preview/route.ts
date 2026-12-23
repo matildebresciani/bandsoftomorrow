@@ -1,22 +1,12 @@
-import { isLocale } from '@/i18n/localized-collections';
+import { isLocale, isRoutedCollection } from '@/i18n/localized-collections';
 import { initPayload } from '@/lib/config';
-import type { RequestCookie } from 'next/dist/compiled/@edge-runtime/cookies';
 import { draftMode } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { PayloadRequest } from 'payload';
-import type { CollectionSlug } from 'payload';
 
-export async function GET(
-    req: Request & {
-        cookies: {
-            get: (name: string) => RequestCookie | undefined;
-        };
-    },
-): Promise<Response> {
-    const payload = await initPayload();
+export async function GET(req: Request): Promise<Response> {
     const { searchParams } = new URL(req.url);
     const path = searchParams.get('path');
-    const collection = searchParams.get('collection') as CollectionSlug;
+    const collection = searchParams.get('collection');
     const slug = searchParams.get('slug');
     const locale = searchParams.get('locale');
     const validatedLocale = locale && isLocale(locale) ? locale : undefined;
@@ -31,7 +21,7 @@ export async function GET(
         return new Response('No path provided', { status: 404 });
     }
 
-    if (!collection) {
+    if (!collection || !isRoutedCollection(collection)) {
         return new Response('No path provided', { status: 404 });
     }
 
@@ -39,34 +29,26 @@ export async function GET(
         return new Response('No path provided', { status: 404 });
     }
 
-    if (!path.startsWith('/')) {
-        return new Response('This endpoint can only be used for internal previews', { status: 500 });
+    const destination = URL.canParse(path, req.url) ? new URL(path, req.url) : null;
+    if (
+        !path.startsWith('/') ||
+        path.startsWith('//') ||
+        /[\r\n\t]/.test(path) ||
+        path.includes('\\') ||
+        destination?.origin !== new URL(req.url).origin
+    ) {
+        return new Response('Invalid preview path', { status: 400 });
     }
 
-    let user: unknown;
-
+    const payload = await initPayload();
     try {
-        user = await payload.auth({
-            req: req as unknown as PayloadRequest,
-            headers: req.headers,
-        });
-    } catch (error) {
-        payload.logger.error({ err: error }, 'Error verifying token for live preview');
-        return new Response('You are not allowed to preview this page', { status: 403 });
-    }
+        const { user } = await payload.auth({ headers: req.headers });
+        if (!user) return new Response('You are not allowed to preview this page', { status: 403 });
 
-    const draft = await draftMode();
-
-    // You can add additional checks here to see if the user is allowed to preview this page
-    if (!user) {
-        draft.disable();
-        return new Response('You are not allowed to preview this page', { status: 403 });
-    }
-
-    // Verify the given slug exists
-    try {
         const docs = await payload.find({
             collection,
+            user,
+            overrideAccess: false,
             draft: true,
             limit: 1,
             // pagination: false reduces overhead if you don't need totalDocs
@@ -84,10 +66,11 @@ export async function GET(
         if (!docs.docs.length) {
             return new Response('Document not found', { status: 404 });
         }
-    } catch (error) {
-        payload.logger.error({ err: error }, 'Error verifying token for live preview');
+    } catch {
+        return new Response('Preview unavailable', { status: 403 });
     }
 
+    const draft = await draftMode();
     draft.enable();
 
     redirect(path);

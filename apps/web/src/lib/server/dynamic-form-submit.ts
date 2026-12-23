@@ -6,6 +6,7 @@ import type { DynamicForm } from '@/payload-types';
 import { initPayload } from '../config';
 import { getCachedEntryById } from '../data/payload/get-cached-entry-by-id';
 import { getCachedOptions } from '../data/payload/get-cached-options';
+import { runtime } from './runtime';
 
 const getHtmlEntriesAndAttachments = async (formData: FormData, labelMap: Map<string, string>) => {
     const htmlEntries = new Map<string, string[]>();
@@ -37,7 +38,7 @@ const getHtmlEntriesAndAttachments = async (formData: FormData, labelMap: Map<st
 };
 
 export async function submitForm(formData: FormData, formId: DynamicForm['id']) {
-    console.log('SERVER ACTION IS RUNNING!');
+    if (runtime.target !== 'production') throw new Error('Email delivery is disabled');
 
     if (!formId) {
         throw new Error('Form ID mangler');
@@ -67,6 +68,9 @@ export async function submitForm(formData: FormData, formId: DynamicForm['id']) 
     });
 
     const recipientEmail = formConfig.recipientEmail || companyEmail;
+    if (!recipientEmail?.trim()) {
+        throw new Error('Modtager mangler');
+    }
     const emailSubject = formConfig.emailSubject || 'Ny henvendelse fra kontaktformular';
 
     // Validate server-side
@@ -85,8 +89,7 @@ export async function submitForm(formData: FormData, formId: DynamicForm['id']) 
 
         const parsed = serverSchema.safeParse(obj);
         if (!parsed.success) {
-            console.error('SERVER ZOD ERROR:', parsed.error.errors);
-            throw new Error(parsed.error.errors[0]?.message || 'Validering fejlede');
+            throw new Error(parsed.error.issues[0]?.message || 'Validering fejlede');
         }
     }
 
@@ -120,21 +123,15 @@ export async function submitForm(formData: FormData, formId: DynamicForm['id']) 
 `;
 
     try {
-        console.log('Sending email via payload...');
-        console.log('Recipient:', recipientEmail);
-
-        const email = await payload.sendEmail({
+        await payload.sendEmail({
             to: recipientEmail,
             subject: emailSubject,
             html: htmlContent,
             attachments,
         });
 
-        console.log('Email sent:', email);
-
         return { success: true };
-    } catch (err) {
-        console.error('Fejl ved afsendelse af email:', err);
+    } catch {
         throw new Error('Kunne ikke sende e-mail.');
     }
 }

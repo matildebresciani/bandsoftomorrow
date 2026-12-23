@@ -17,8 +17,8 @@ export const revalidateEntry = (doc: Page | Article, collection: CollectionSlug)
     }
 
     // Revalidating entire collection to hit the archive page
-    revalidateTag(collection);
-    revalidateTag(`${collection}-sitemap`);
-    revalidateTag(`${collection}-by-id_${doc.id}`);
-    revalidateTag(`${collection}-by-slug_${doc.slug}`);
+    revalidateTag(collection, { expire: 0 });
+    revalidateTag(`${collection}-sitemap`, { expire: 0 });
+    revalidateTag(`${collection}-by-id_${doc.id}`, { expire: 0 });
+    revalidateTag(`${collection}-by-slug_${doc.slug}`, { expire: 0 });
 };

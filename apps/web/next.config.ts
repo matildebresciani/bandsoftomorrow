@@ -3,39 +3,34 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import redirects from './redirects.js';
 
-const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000';
+import { resolveEnvironment } from './src/lib/server/environment';
 
-const isHttpOrHttps = (proto: string) => proto === 'http' || proto === 'https';
-
+const { origin, origins, target } = resolveEnvironment(process.env);
 const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
-    eslint: {
-        ignoreDuringBuilds: true,
+    // Keep the repository instructions under manual review when starting Next locally.
+    agentRules: false,
+    env: { NEXT_PUBLIC_SERVER_URL: origin },
+    async headers() {
+        if (target === 'production') return [];
+        return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
     },
     images: {
         qualities: [25, 50, 75, 100],
-        remotePatterns: [
-            ...[NEXT_PUBLIC_SERVER_URL /* 'https://example.com' */].map((item) => {
-                const url = new URL(item);
-
-                const protocol = url.protocol.replace(':', '');
-                if (!isHttpOrHttps(protocol)) {
-                    throw new Error(`Invalid protocol: ${protocol}`);
-                }
-
-                return {
-                    hostname: url.hostname,
-                    protocol,
-                } as const;
-            }),
-        ],
+        remotePatterns: origins.map((value) => {
+            const url = new URL(value);
+            return {
+                hostname: url.hostname,
+                port: url.port,
+                protocol: url.protocol === 'https:' ? 'https' : 'http',
+            };
+        }),
     },
     reactStrictMode: true,
     redirects,
     experimental: {
+        agentUpgrade: false,
         serverActions: {
             bodySizeLimit: '5mb',
         },

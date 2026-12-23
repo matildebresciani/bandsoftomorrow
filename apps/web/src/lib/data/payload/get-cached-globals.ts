@@ -1,6 +1,6 @@
 import type { Locale } from '@/i18n/localized-collections';
 import { initPayload } from '@/lib/config';
-import { unstable_cache } from 'next/cache';
+import { environmentCache } from '@/lib/data/environment-cache';
 import type { Config } from 'src/payload-types';
 
 type Global = keyof Config['globals'];
@@ -18,9 +18,9 @@ async function getGlobal(slug: Global, locale: Locale, depth = 0) {
 }
 
 /**
- * Returns a unstable_cache function mapped with the cache tag for the slug
+ * Cache the result within this deployment and preserve the existing invalidation tag.
  */
 export const getCachedGlobal = (slug: Global, locale: Locale, depth = 0) =>
-    unstable_cache(async () => getGlobal(slug, locale, depth), [slug, locale, depth.toString()], {
+    environmentCache(async () => getGlobal(slug, locale, depth), [slug, locale, depth.toString()], {
         tags: ['global_options'],
     })();

@@ -1,5 +1,5 @@
 import { type Locale, defaultLocale } from '@/i18n/localized-collections';
-import { unstable_cache } from 'next/cache';
+import { environmentCache } from '@/lib/data/environment-cache';
 import { draftMode } from 'next/headers';
 import { initPayload } from '../config';
 
@@ -8,7 +8,7 @@ const getPageById = async ({ id, locale }: { id: string; locale?: Locale }) => {
 
     const localeToUse = locale ?? defaultLocale;
 
-    const getResult = unstable_cache(
+    const getResult = environmentCache(
         async (draft: boolean) => {
             const payload = await initPayload();
             return payload.find({

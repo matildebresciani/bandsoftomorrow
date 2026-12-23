@@ -1,6 +1,6 @@
 import { type Locale, defaultLocale } from '@/i18n/localized-collections';
 import { initPayload } from '@/lib/config';
-import { unstable_cache } from 'next/cache';
+import { environmentCache } from '@/lib/data/environment-cache';
 import { draftMode } from 'next/headers';
 import type { CollectionSlug, Where, WhereField } from 'payload';
 import { cache } from 'react';
@@ -44,7 +44,7 @@ export const getCachedEntriesByIds = cache(async <C extends CollectionSlug>(prop
         return result.docs || null;
     }
 
-    return unstable_cache(
+    return environmentCache(
         async () => {
             const result = await payload.find({
                 collection,

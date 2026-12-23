@@ -2,7 +2,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultLexical } from '@/components/molecules/admin/fields/defaultLexical';
 import { mongooseAdapter } from '@payloadcms/db-mongodb';
-import { resendAdapter } from '@payloadcms/email-resend';
 import { da } from '@payloadcms/translations/languages/da';
 import { en } from '@payloadcms/translations/languages/en';
 import { type PayloadRequest, buildConfig } from 'payload';
@@ -27,7 +26,9 @@ import { Redirects } from './collections/tools-settings/redirects/config';
 import { Users } from './collections/tools-settings/users/config';
 import { defaultLocale, locales } from './i18n/localized-collections';
 import { plugins } from './lib/plugins';
-import { getServerSideURL } from './lib/utilities/get-url';
+import { canRunJobs } from './lib/server/environment';
+import { mailAdapter } from './lib/server/mail';
+import { runtime } from './lib/server/runtime';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -67,7 +68,8 @@ export default buildConfig({
     // This config helps us configure global or default features that the other editors can inherit
     editor: defaultLexical,
     db: mongooseAdapter({
-        url: process.env.DATABASE_URI,
+        url: runtime.databaseURI,
+        connectOptions: runtime.target === 'local' ? { directConnection: true } : { tls: true },
     }),
     collections: [
         Pages,
@@ -87,13 +89,13 @@ export default buildConfig({
         ApiKeys,
         Forms,
     ],
-    cors: [getServerSideURL()].filter(Boolean),
+    cors: runtime.origins,
     globals: [Options],
     plugins: [
         ...plugins,
         // storage-adapter-placeholder
     ],
-    secret: process.env.PAYLOAD_SECRET,
+    secret: runtime.secret,
     sharp,
     typescript: {
         outputFile: path.resolve(dirname, 'payload-types.ts'),
@@ -101,14 +103,7 @@ export default buildConfig({
     jobs: {
         access: {
             run: ({ req }: { req: PayloadRequest }): boolean => {
-                // Allow logged in users to execute this endpoint (default)
-                if (req.user) return true;
-
-                // If there is no logged in user, then check
-                // for the Vercel Cron secret to be present as an
-                // Authorization header:
-                const authHeader = req.headers.get('authorization');
-                return authHeader === `Bearer ${process.env.CRON_SECRET}`;
+                return canRunJobs(Boolean(req.user), req.headers.get('authorization'), process.env.CRON_SECRET);
             },
         },
         tasks: [],
@@ -124,9 +119,5 @@ export default buildConfig({
     compatibility: {
         allowLocalizedWithinLocalized: true,
     },
-    email: resendAdapter({
-        defaultFromAddress: 'delivered@resend.dev',
-        defaultFromName: 'Bands of Tomorrow',
-        apiKey: process.env.RESEND_API_KEY || '',
-    }),
+    email: mailAdapter,
 });

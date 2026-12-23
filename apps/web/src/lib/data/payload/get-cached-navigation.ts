@@ -1,9 +1,9 @@
 import type { Locale } from '@/i18n/localized-collections';
 import { initPayload } from '@/lib/config';
-import { unstable_cache } from 'next/cache';
+import { environmentCache } from '@/lib/data/environment-cache';
 
 export const getCachedNavigation = (navigationKey: string, locale: Locale) => {
-    return unstable_cache(
+    return environmentCache(
         async () => {
             const payload = await initPayload();
             const nav = await payload.find({

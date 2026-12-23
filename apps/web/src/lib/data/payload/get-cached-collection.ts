@@ -1,6 +1,6 @@
 import { type Locale, type RoutedCollectionSlug, defaultLocale } from '@/i18n/localized-collections';
 import { initPayload } from '@/lib/config';
-import { unstable_cache } from 'next/cache';
+import { environmentCache } from '@/lib/data/environment-cache';
 import { draftMode } from 'next/headers';
 import type { Where } from 'payload';
 import { cache } from 'react';
@@ -42,7 +42,7 @@ export const getCachedCollection = cache(async <C extends RoutedCollectionSlug>(
         return result || null;
     }
 
-    return unstable_cache(
+    return environmentCache(
         async ({ collection, limit, page, sort, locale }: Props<C>, where: Where) => {
             const payload = await initPayload();
             const result = await payload.find({
