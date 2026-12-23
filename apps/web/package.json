@@ -7,6 +7,9 @@
     "scripts": {
         "build": "cross-env NODE_OPTIONS=--no-deprecation next build --webpack",
         "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev --webpack --hostname localhost",
+        "local:init": "node scripts/local.mjs start",
+        "local:stop": "node scripts/local.mjs stop",
+        "local:seed": "pnpm local:init && payload run scripts/seed-local.ts",
         "dev:prod": "cross-env NODE_OPTIONS=--no-deprecation rm -rf .next && yarn build && yarn start",
         "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
         "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",

@@ -1,31 +1,15 @@
-version: '3'
-
+name: bandsoftomorrow-local
 services:
-  payload:
-    image: node:18-alpine
-    ports:
-      - '3000:3000'
-    volumes:
-      - .:/home/node/app
-      - node_modules:/home/node/app/node_modules
-    working_dir: /home/node/app/
-    command: sh -c "yarn install && yarn dev"
-    depends_on:
-      - mongo
-    env_file:
-      - .env
-
   mongo:
-    image: mongo:latest
+    image: mongo:8.0.40
     ports:
-      - '27017:27017'
-    command:
-      - --storageEngine=wiredTiger
+      - "127.0.0.1:27028:27017"
     volumes:
-      - data:/data/db
-    logging:
-      driver: none
-
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)"]
+      interval: 3s
+      timeout: 5s
+      retries: 15
 volumes:
-  data:
-  node_modules:
+  mongo-data:

@@ -6,7 +6,7 @@ import type { DynamicForm } from '@/payload-types';
 import { initPayload } from '../config';
 import { getCachedEntryById } from '../data/payload/get-cached-entry-by-id';
 import { getCachedOptions } from '../data/payload/get-cached-options';
-import { runtime } from './runtime';
+import { runtime, shouldCaptureMail } from './runtime';
 
 const getHtmlEntriesAndAttachments = async (formData: FormData, labelMap: Map<string, string>) => {
     const htmlEntries = new Map<string, string[]>();
@@ -38,7 +38,7 @@ const getHtmlEntriesAndAttachments = async (formData: FormData, labelMap: Map<st
 };
 
 export async function submitForm(formData: FormData, formId: DynamicForm['id']) {
-    if (runtime.target !== 'production') throw new Error('Email delivery is disabled');
+    if (runtime.target !== 'production' && !shouldCaptureMail) throw new Error('Email delivery is disabled');
 
     if (!formId) {
         throw new Error('Form ID mangler');

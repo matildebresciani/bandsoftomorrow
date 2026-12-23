@@ -131,3 +131,19 @@ export function resolveEnvironment(env: Settings) {
 export function canRunJobs(hasUser: boolean, authorization: string | null, secret: string | undefined) {
     return hasUser || (Boolean(secret?.trim()) && authorization === `Bearer ${secret}`);
 }
+
+/** Bootstrap and seed must never target another local database, a hosted deployment or a replica set. */
+export function requireLocalDatabase(env: Settings) {
+    const runtime = resolveEnvironment(env);
+    if (
+        runtime.target !== 'local' ||
+        runtime.databaseURI !==
+            'mongodb://127.0.0.1:27028/bot_local?directConnection=true&serverSelectionTimeoutMS=5000' ||
+        runtime.origin !== 'http://localhost:3000' ||
+        !/^[a-f0-9]{64}$/.test(runtime.secret) ||
+        env.CRON_SECRET ||
+        env.BOT_LOCAL_CAPTURE_MAIL !== '1'
+    ) {
+        return reject('dedicated local configuration');
+    }
+}

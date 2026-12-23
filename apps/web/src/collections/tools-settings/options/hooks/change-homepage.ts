@@ -1,7 +1,7 @@
 import { formatSlug } from '@/components/molecules/admin/fields/slug/formatSlug';
 import type { GlobalAfterChangeHook } from 'payload';
 
-export const changeHomepage: GlobalAfterChangeHook = async ({ doc, previousDoc, req: { payload } }) => {
+export const changeHomepage: GlobalAfterChangeHook = async ({ doc, previousDoc, req: { payload, context } }) => {
     const previousHomepage = previousDoc.defaultPages?.homepage;
     const currentHomepage = doc.defaultPages?.homepage;
 
@@ -16,7 +16,8 @@ export const changeHomepage: GlobalAfterChangeHook = async ({ doc, previousDoc, 
             const slug = formatSlug(pageTitle.title);
 
             // Add new slug to old homepage
-            const addSlug = await payload.update({
+            await payload.update({
+                context,
                 collection: 'pages', // required
                 id: previousHomepage, // required
                 data: {
@@ -26,7 +27,8 @@ export const changeHomepage: GlobalAfterChangeHook = async ({ doc, previousDoc, 
         }
 
         // Remove slug from new homepage (ensures it always links to root path)
-        const removeSlug = await payload.update({
+        await payload.update({
+            context,
             collection: 'pages', // required
             id: currentHomepage, // required
             data: {

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload';
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runtime } from '@/lib/server/runtime';
 import { FixedToolbarFeature, InlineToolbarFeature, lexicalEditor } from '@payloadcms/richtext-lexical';
 
 import { anyone } from '../../../access/anyone';
@@ -40,8 +41,10 @@ export const Media: CollectionConfig = {
         },
     ],
     upload: {
-        // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
-        staticDir: path.resolve(dirname, '../../../../public/uploads/media'),
+        staticDir:
+            runtime.target === 'local'
+                ? path.resolve(process.cwd(), '.local/uploads/media')
+                : path.resolve(dirname, '../../../../public/uploads/media'),
         adminThumbnail: 'thumbnail',
         focalPoint: true,
         imageSizes: [

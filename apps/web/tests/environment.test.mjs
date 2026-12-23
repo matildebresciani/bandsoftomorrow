@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GET as product } from '../src/app/api/medusa/product/route.ts';
 import { GET as search } from '../src/app/api/medusa/search/route.ts';
-import { canRunJobs, resolveEnvironment } from '../src/lib/server/environment.ts';
+import { canRunJobs, requireLocalDatabase, resolveEnvironment } from '../src/lib/server/environment.ts';
 
 const local = {
     DATABASE_URI: 'mongodb://127.0.0.1:27017/fixture?directConnection=true',
@@ -153,5 +153,29 @@ test('both retired routes return 404 without a network call', async (t) => {
     } finally {
         if (original === undefined) Reflect.deleteProperty(process.env, 'MEDUSA_API_KEY');
         else process.env.MEDUSA_API_KEY = original;
+    }
+});
+
+test('bootstrap and seed accept only the dedicated local database and a fresh local secret', () => {
+    const settings = {
+        DATABASE_URI: 'mongodb://127.0.0.1:27028/bot_local?directConnection=true&serverSelectionTimeoutMS=5000',
+        NEXT_PUBLIC_SERVER_URL: 'http://localhost:3000',
+        PAYLOAD_SECRET: 'a'.repeat(64),
+        BOT_LOCAL_CAPTURE_MAIL: '1',
+    };
+    assert.doesNotThrow(() => requireLocalDatabase(settings));
+    for (const patch of [
+        ...['production', 'staging', 'preview'].map(deployment),
+        { DATABASE_URI: local.DATABASE_URI },
+        { DATABASE_URI: settings.DATABASE_URI.replace('bot_local', 'test') },
+        { DATABASE_URI: settings.DATABASE_URI.replace('27028', '27017') },
+        { CRON_SECRET: 'fixture' },
+        { PAYLOAD_SECRET: 'fixture' },
+        { BOT_LOCAL_CAPTURE_MAIL: undefined },
+        { RESEND_API_KEY: 'fixture' },
+        { BLOB_READ_WRITE_TOKEN: 'fixture' },
+        { PAYLOAD_DROP_DATABASE: 'true' },
+    ]) {
+        assert.throws(() => requireLocalDatabase({ ...settings, ...patch }), /Invalid or missing/);
     }
 });

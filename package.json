@@ -4,6 +4,9 @@
     "scripts": {
         "build": "turbo build",
         "dev": "turbo dev",
+        "local:init": "pnpm --filter web local:init",
+        "local:stop": "pnpm --filter web local:stop",
+        "local:seed": "pnpm --filter web local:seed",
         "superdev": "turbo dev",
         "typecheck": "turbo typecheck",
         "lint": "turbo lint && biome check .",
