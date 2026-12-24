@@ -30,6 +30,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
         loading: loadingFromProps,
     } = props;
 
+    let isLocalUpload = false;
     let width: number | undefined;
     let height: number | undefined;
     let alt = altFromProps;
@@ -44,7 +45,12 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
 
         const cacheTag = resource.updatedAt;
 
-        src = `${getClientSideURL()}${url}?${cacheTag}`;
+        // The image optimizer blocks loopback requests. Serve local Payload uploads directly.
+        const origin = getClientSideURL();
+        isLocalUpload = Boolean(
+            url?.startsWith('/api/media/file/') && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(origin),
+        );
+        src = `${isLocalUpload ? '' : origin}${url}?${cacheTag}`;
     }
 
     const loading = loadingFromProps || (!priority ? 'lazy' : undefined);
@@ -69,6 +75,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
             loading={loading}
             fetchPriority={loading !== 'lazy' ? 'high' : undefined} // <-- Tilføjer fetchpriority high, hvis loading ikke er lazy
             sizes={sizes}
+            unoptimized={isLocalUpload}
             src={src}
             width={!fill ? width : undefined}
         />

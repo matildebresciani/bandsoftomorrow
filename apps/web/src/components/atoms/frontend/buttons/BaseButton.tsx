@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 
 export type BaseButtonProps = {
-    type?: 'button' | 'submit' | 'link';
+    type?: 'button' | 'submit' | 'link' | 'span';
     title?: string;
     href?: string;
     openNewTab?: boolean | null;
@@ -38,6 +38,8 @@ const BaseButton = ({
     );
 
     const content = children ?? title;
+
+    if (type === 'span') return <span className={style}>{content}</span>;
 
     const MotionLink = motion.create(Link); //Tilføjer motion animation til <Link>
 

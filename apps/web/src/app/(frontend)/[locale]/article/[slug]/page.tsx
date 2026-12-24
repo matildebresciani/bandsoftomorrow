@@ -35,7 +35,6 @@ export default async function Page({ params }: Props) {
         </>
     );
 }
-export const dynamic = 'force-static';
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug, locale } = await params;

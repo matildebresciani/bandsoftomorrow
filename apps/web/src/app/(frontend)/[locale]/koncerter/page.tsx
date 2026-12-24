@@ -3,9 +3,9 @@ import BaseBlock from '@/components/organisms/blocks/base-block/BaseBlock';
 import ConcertsList from '@/components/organisms/concerts-list/ConcertsList';
 import { defaultLocale, isLocale } from '@/i18n/localized-collections';
 import { initPayload } from '@/lib/config';
+import { getUpcomingConcerts } from '@/lib/data/payload/concerts';
 import type { Metadata } from 'next';
-import { setRequestLocale } from 'next-intl/server';
-import React from 'react';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 type Props = {
     params: Promise<{ locale: string }>;
@@ -18,33 +18,30 @@ export default async function Page({ params }: Props) {
 
     setRequestLocale(validatedLocale);
 
-    const payload = await initPayload();
-
-    const concerts = await payload.find({
-        collection: 'concerts',
-        sort: 'date',
-        limit: 50,
-    });
+    const t = await getTranslations('concerts');
+    const concerts = await getUpcomingConcerts(await initPayload(), validatedLocale);
 
     return (
         <article className="pt-section-xs md:pt-section-m pb-spacing-l">
             <BaseBlock>
                 <div className="oakgrid gap-y-section-xxs">
-                    <Heading className="col-span-12">Koncertkalender</Heading>
-                    <p className="md:justify-center col-span-12 md:col-start-3 md:col-span-8">
-                        Udvalgte koncerter anbefalet af Band of Tomorrows skribenter og redaktion. Opdateres løbende.
-                        Vær opmærksom på at titlen på arrangementerne ikke nødvendigvis opdateres efter, at der er sket
-                        eventuelle ændringer ifm. lineups eller venues.
-                    </p>
-                    <ConcertsList concerts={concerts.docs} className="col-span-12" />
+                    <Heading className="col-span-12 min-w-0 [&>span]:hyphens-manual [overflow-wrap:anywhere]">
+                        {t('heading')}
+                    </Heading>
+                    <p className="md:justify-center col-span-12 md:col-start-3 md:col-span-8">{t('intro')}</p>
+                    {concerts.length ? (
+                        <ConcertsList concerts={concerts} locale={validatedLocale} className="col-span-12" />
+                    ) : (
+                        <p className="col-span-12 text-center">{t('empty')}</p>
+                    )}
                 </div>
             </BaseBlock>
         </article>
     );
 }
 
-export const generateMetadata = async (): Promise<Metadata> => {
-    return {
-        title: 'Koncerter',
-    };
-};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale: isLocale(locale) ? locale : defaultLocale, namespace: 'concerts' });
+    return { title: t('title') };
+}

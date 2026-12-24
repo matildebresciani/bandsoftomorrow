@@ -49,8 +49,6 @@ export default async function Page({ params: paramsPromise }: CollectionPageType
     );
 }
 
-export const dynamic = 'force-static';
-
 const fetchHomepage = async (locale?: Locale) => {
     const options = await getCachedGlobal('options', locale ?? defaultLocale);
     let homepageId: string;
