@@ -18,6 +18,7 @@
         "lint:fix": "cross-env NODE_OPTIONS=--no-deprecation biome check . --fix",
         "format:check": "biome format",
         "format:fix": "biome format --fix",
+        "test:concerts": "node --experimental-strip-types --test tests/concerts.test.mjs",
         "test:environment": "node --experimental-strip-types --test tests/environment.test.mjs",
         "test:forms": "node --test tests/forms.test.mjs",
         "typecheck": "tsc --noEmit",

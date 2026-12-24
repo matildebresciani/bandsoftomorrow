@@ -1,80 +1,79 @@
 import BaseButton from '@/components/atoms/frontend/buttons/BaseButton';
 import { ImageMedia } from '@/components/atoms/frontend/media/ImageMedia';
-import { formatDateTime } from '@/lib/utilities/format-date-time';
+import { concertDate } from '@/lib/data/payload/concerts';
+import { concertTicketUrl } from '@/lib/utilities/concert-ticket';
 import { cn } from '@/lib/utilities/ui';
 import type { Concert } from '@/payload-types';
-import { ArrowUpRight } from 'lucide-react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 
 type Props = {
     concert: Concert;
     index?: number;
 };
 
-const ConcertCard = ({ concert, index }: Props) => {
-    // index er 0-baseret: index % 2 === 0 => "even" (her: blå). index % 2 === 1 => "odd" (her: rød)
-    const overlayColor =
-        typeof index === 'number' ? (index % 2 === 0 ? 'bg-overlay-blue' : 'bg-overlay-red') : 'bg-overlay-blue';
+const ConcertCard = ({ concert, index = 0 }: Props) => {
+    const t = useTranslations('concerts');
+    const href = concertTicketUrl(concert.ticketLink);
+    const date = concertDate(concert.date);
+    const className = cn(
+        '@container flex flex-col md:flex-row md:first:border-t md:border-b md:border-base md:border-x-1',
+        'w-full mb-section-xxs md:mb-0',
+        href &&
+            'group active:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg-highlight scroll-mt-(--header-height) md:scroll-mt-(--header-height-desktop)',
+    );
 
-    return (
-        <Link
-            href={concert.ticketLink || '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-                'group flex flex-col md:flex-row md:first:border-t md:border-b md:border-base md:border-x-1',
-                'w-full mb-section-xxs md:mb-0 active:bg-black/10 cursor-pointer',
-            )}
-        >
-            {concert?.featuredImage && (
-                <div className="relative overflow-hidden aspect-[4/2] md:aspect-square border border-base border-b-0 md:border-none md:border-r md:aspect-square w-full md:w-46 group shrink-0">
+    const content = (
+        <>
+            {typeof concert.featuredImage === 'object' && concert.featuredImage?.url && (
+                <div className="relative overflow-hidden aspect-[4/2] md:aspect-square border border-base border-b-0 md:border-none md:border-r w-full md:w-46 shrink-0">
                     <ImageMedia
                         fill
-                        alt={concert?.artist || 'Concert Image'}
-                        resource={concert?.featuredImage}
-                        imgClassName="object-cover w-full h-full filter grayscale group-hover:grayscale-0 transition-transform duration-500 ease-out group-hover:scale-120"
-                        size="100vw, (min-width: 769px) 50vw, (min-width: 1281px) 33vw"
+                        fallbackAlt={concert.artist}
+                        resource={concert.featuredImage}
+                        imgClassName="object-cover w-full h-full filter grayscale group-hover:grayscale-0 motion-safe:transition-transform motion-safe:duration-500 ease-out motion-safe:group-hover:scale-120"
+                        size="(min-width: 768px) 184px, 100vw"
                     />
-                    {/* Overlay */}
                     <div
                         className={cn(
-                            'absolute inset-0 pointer-events-none mix-blend-screen opacity-100 transition-opacity duration-300 group-hover:opacity-0',
-                            overlayColor,
+                            'absolute inset-0 pointer-events-none mix-blend-screen opacity-100 motion-safe:transition-opacity motion-safe:duration-300 group-hover:opacity-0',
+                            index % 2 === 0 ? 'bg-overlay-blue' : 'bg-overlay-red',
                         )}
                     />
                 </div>
             )}
 
-            <div className="flex flex-col md:flex-row md:p-m md:items-center justify-between gap-s md:w-full bg-transparent transition-colors duration-300 ease-in-out group-hover:bg-black/10">
-                <div className="flex justify-between items-end border border-base md:border-0 py-m px-s md:py-0 md:px-0">
-                    <div className="flex flex-col gap-1 md:gap-s flex-wrap">
-                        <p>{formatDateTime(concert.date, 'dot')}</p>
-                        <div>
-                            <h3 className="pb-xs body-lg uppercase">{concert.artist}</h3>
-                            {concert.support && <p className="italic font-light">+ Support: {concert.support}</p>}
-                        </div>
-                        <p>
-                            {concert.venue}, {concert.city}
-                        </p>
+            <div className="min-w-0 flex flex-col md:p-m md:items-start md:justify-center md:@min-[600px]:flex-row md:@min-[600px]:items-center md:@min-[600px]:justify-between gap-s md:w-full bg-transparent motion-safe:transition-colors motion-safe:duration-300 ease-in-out group-hover:bg-black/10">
+                <div className="min-w-0 flex flex-col gap-1 md:gap-s [overflow-wrap:anywhere] border border-base md:border-0 py-m px-s md:py-0 md:px-0">
+                    <time dateTime={date.toISODate() ?? undefined}>{date.toFormat('dd.MM.yyyy')}</time>
+                    <div>
+                        <h3 className="pb-xs body-lg uppercase">{concert.artist}</h3>
+                        {concert.support && <p className="italic font-light">+ Support: {concert.support}</p>}
                     </div>
-                    {/* {concert.ticketLink && (
-                        <div className="size-[50px] flex justify-center items-center bg-button-secondary text-fg-on-color border border-bg-base md:hidden shrink-0">
-                            <ArrowUpRight />
-                        </div>
-                    )} */}
+                    <p>
+                        {concert.venue}, {concert.city}
+                    </p>
                 </div>
-                {concert.ticketLink && (
-                    <BaseButton
-                        className="h-fit hidden md:block shrink-0"
-                        variant="secondary"
-                        title="SE EVENT"
-                        // type="link"
-                        // openNewTab
-                        // href={concert.ticketLink}
-                    />
+                {href && (
+                    <>
+                        <BaseButton
+                            type="span"
+                            className="h-fit hidden md:block shrink-0 motion-safe:hover:scale-108 motion-safe:active:scale-90 motion-safe:transition motion-reduce:transition-none"
+                            variant="secondary"
+                            title={t('event')}
+                        />
+                        <span className="sr-only">{t('newTab')}</span>
+                    </>
                 )}
             </div>
-        </Link>
+        </>
+    );
+
+    if (!href) return <div className={className}>{content}</div>;
+
+    return (
+        <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+            {content}
+        </a>
     );
 };
 

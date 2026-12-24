@@ -1,4 +1,12 @@
 {
     "frontpage": "Go to the frontpage",
-    "articles": "Articles"
+    "articles": "Articles",
+    "concerts": {
+        "title": "Concerts",
+        "heading": "Concert calendar",
+        "intro": "Concerts recommended by the writers and editors at Bands of Tomorrow. We update the calendar regularly. Check the organiser’s website for changes to the line-up or venue.",
+        "empty": "There are no upcoming concerts right now.",
+        "event": "View event",
+        "newTab": "Opens in a new tab"
+    }
 }

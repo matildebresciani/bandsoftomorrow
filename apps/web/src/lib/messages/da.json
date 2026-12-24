@@ -1,4 +1,12 @@
 {
     "frontpage": "Gå til forsiden",
-    "articles": "Artikel"
+    "articles": "Artikel",
+    "concerts": {
+        "title": "Koncerter",
+        "heading": "Koncert\u00adkalender",
+        "intro": "Her finder du koncerter, som skribenterne og redaktionen på Bands of Tomorrow anbefaler. Vi opdaterer kalenderen løbende. Tjek arrangørens side for ændringer i program eller spillested.",
+        "empty": "Der er ingen kommende koncerter lige nu.",
+        "event": "Se event",
+        "newTab": "Åbner i en ny fane"
+    }
 }
