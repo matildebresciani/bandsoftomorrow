@@ -24,11 +24,23 @@ const Accordion = ({ title, children, defaultOpen = false }: Props) => {
             >
                 <span className="px-s heading-4">{title}</span>
                 <div>
-                    <Chevron className={cn('transition-transform duration-200', isOpen ? 'rotate-270' : 'rotate-90')} />
+                    <Chevron
+                        className={cn(
+                            'transition-transform duration-200 motion-reduce:transition-none',
+                            isOpen ? 'rotate-270' : 'rotate-90',
+                        )}
+                    />
                 </div>
             </button>
-            <div id={accordionId} className={cn('grid transition-all', isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-                <div aria-hidden={!isOpen} className="h-full overflow-hidden">
+            <div
+                id={accordionId}
+                inert={!isOpen}
+                className={cn(
+                    'grid transition-all motion-reduce:transition-none',
+                    isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                )}
+            >
+                <div className="h-full overflow-hidden">
                     <div className="wysiwyg max-w-[850px] pt-6 px-s">{children}</div>
                 </div>
             </div>
